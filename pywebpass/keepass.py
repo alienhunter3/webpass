@@ -9,6 +9,37 @@ def authenticate(db_file: str, password: str) -> PyKeePass:
     return PyKeePass(db_file, password=password)
 
 
+def _is_kdbx3(db: PyKeePass) -> bool:
+    version = getattr(db, 'version', None)
+    try:
+        return int(version[0]) == 3
+    except (TypeError, ValueError, IndexError):
+        return False
+
+
+def drop_kdbx3_header_hash(db: PyKeePass) -> None:
+    """Remove ``//Meta/HeaderHash`` from a KDBX 3 database.
+
+    pykeepass 4.2.0 rotates KDBX 3.1 header seeds on save and leaves the old
+    ``HeaderHash`` in the inner XML. KeePass and Keepass2Android then report
+    the file as corrupt. Those clients accept a missing ``HeaderHash``.
+    KDBX 4 is left unchanged.
+    """
+    if not _is_kdbx3(db):
+        return
+    root = db.tree.getroot()
+    for element in list(root.xpath('//Meta/HeaderHash')):
+        parent = element.getparent()
+        if parent is not None:
+            parent.remove(element)
+
+
+def save_database(db: PyKeePass) -> None:
+    """Save ``db``, dropping a stale KDBX 3 ``HeaderHash`` first."""
+    drop_kdbx3_header_hash(db)
+    db.save()
+
+
 def root_group(keydb: PyKeePass) -> group:
     return keydb.find_groups_by_path([])
 

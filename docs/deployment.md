@@ -29,6 +29,8 @@ Copy those out before a rebuild, or keep `wsgi.py`, `webpass.ini`, and the insta
 
 The instance folder is also not part of the package. `create_app()` exits if `passwords.kdbx` is missing or not readable. Copy `<venv>/var/pywebpass-instance/` aside even for an upgrade that does not use `--clear`, then copy it back. The example uWSGI config sets `need-app = true`, so uWSGI exits when the app fails to load instead of staying up with no application.
 
+pykeepass is pinned to **4.1.1.post1**. Release 4.2.0 rotates KDBX 3.1 header seeds on save and leaves a stale `Meta/HeaderHash`, which KeePass and Keepass2Android then report as a corrupt file. Prefer a **KDBX 4** database with **Argon2**. Use a moderate memory setting, about **64 MiB**: the server runs the key derivation on every request, so a multi-gigabyte Argon2 setting will stall the API. webpass still strips `HeaderHash` before saving a KDBX 3 file, but new databases should be KDBX 4.
+
 ## Install
 
 1. Use [`webpass.service.example`](examples/webpass.service.example) as a guide for where the Python virtualenv should live.
