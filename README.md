@@ -23,6 +23,8 @@ flask --app pywebpass run
 
 Startup exits if `passwords.kdbx` is missing or not readable. `REQUIRE_HTTPS` defaults to true, so local HTTP needs that one line in `config.py`. Production keeps the instance folder (`passwords.kdbx` and `config.py`) and must copy it when rebuilding the venv. uWSGI should set `need-app = true` so a failed app load stops the process. The nginx `location` must pass `REQUEST_SCHEME` and `HTTPS` from `uwsgi_params`.
 
+pykeepass is pinned to 4.1.1.post1 (4.2.0 corrupts KDBX 3.1 files on save). Use a KDBX 4 database with Argon2 at about 64 MiB; the server derives the key on every request. See [docs/deployment.md](docs/deployment.md).
+
 See [docs/getting-started.md](docs/getting-started.md) and [docs/deployment.md](docs/deployment.md).
 
 ## Documentation

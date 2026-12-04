@@ -12,7 +12,7 @@ from pykeepass import PyKeePass
 from pykeepass.exceptions import CredentialsError
 from uuid import UUID
 from werkzeug.exceptions import BadRequest
-from .keepass import find_group
+from .keepass import find_group, save_database
 from .request_guard import install_secret_guards
 from io import BytesIO
 
@@ -201,7 +201,7 @@ def post_secret():
                 entry.set_custom_property(key, str(val))
 
     try:
-        g.db.save()
+        save_database(g.db)
         return make_response({'msg': 'ok', 'secret': f'{str(entry.uuid)}'}, 201)
     except:
         return make_response({'msg': "Couldn't save changes to database due to unknown error."}, 500)
@@ -292,7 +292,7 @@ def secret_update(uuid: str):
             secret.set_custom_property(key, str(val))
 
     try:
-        g.db.save()
+        save_database(g.db)
         return make_response({'msg': 'ok', 'secret': f'{str(secret.uuid)}'}, 200)
     except Exception:
         return make_response({'msg': "Couldn't save changes to database due to unknown error."}, 500)
@@ -345,7 +345,7 @@ def delete_secret_attachment(uuid: str, attachment_id: int):
 
     try:
         g.db.delete_binary(attachment_id)
-        g.db.save()
+        save_database(g.db)
         return make_response({'msg': 'ok. attachment deleted.'}, 200)
     except Exception:
         return make_response({'msg': "Couldn't save changes to database due to unknown error."}, 500)
@@ -380,5 +380,5 @@ def post_secret_attachment(uuid: str):
     binary_data = file.stream.read()
     binary_id = g.db.add_binary(binary_data)
     secret.add_attachment(binary_id, file_name)
-    g.db.save()
+    save_database(g.db)
     return make_response({'msg': 'ok. attachment uploaded.'}, 201)
