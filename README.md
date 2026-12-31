@@ -1,6 +1,6 @@
 # pywebpass
 
-Self-hosted KeePass password manager with a Flask REST API, web UI, and `webpass-client` CLI.
+Self-hosted KeePass password manager with a Flask REST API, web UI, `webpass-client` CLI, and an unpacked Chromium extension in `browser-extension/`.
 
 ## Install
 
@@ -26,6 +26,8 @@ Startup exits if `passwords.kdbx` is missing or not readable. `REQUIRE_HTTPS` de
 pykeepass is pinned to 4.1.1.post1 (4.2.0 corrupts KDBX 3.1 files on save). Use a KDBX 4 database with Argon2 at about 64 MiB; the server derives the key on every request. See [docs/deployment.md](docs/deployment.md).
 
 See [docs/getting-started.md](docs/getting-started.md) and [docs/deployment.md](docs/deployment.md).
+
+The Chromium extension is loaded unpacked from `browser-extension/`. Host lookup needs the server search change deployed first. See [browser-extension/README.md](browser-extension/README.md).
 
 ## Documentation
 

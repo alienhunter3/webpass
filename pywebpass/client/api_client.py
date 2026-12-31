@@ -56,20 +56,33 @@ class ApiClient:
         """Validate credentials by fetching the group list."""
         throw_away = self.groups
 
-    def search(self, needle: str) -> list:
+    def search(self, needle: str, host: str = "") -> list:
         """Search secrets (``POST /secret/search``).
 
         The term is sent in the JSON body so it is not written to the URL.
+        ``host``, when set, keeps only entries whose stored URL matches that
+        site. An older server ignores ``host`` and returns every match for
+        ``needle``; callers that need host lookup should check the response
+        for ``host_match``.
         """
+        payload = {"search": needle, "fetch_all": True}
+        if host:
+            payload["host"] = host
         r = requests.post(
             self.secret_url + "/search",
-            json={"search": needle, "fetch_all": True},
+            json=payload,
             auth=self.creds,
             verify=self.ssl_verify,
         )
         if r.status_code != 200:
             raise requests.HTTPError(f"Request to {self.secret_url}/search returned {r.status_code}")
-        return r.json()['data']
+        payload = r.json()
+        if host and not payload.get('host_match'):
+            raise requests.HTTPError(
+                "Server does not support host search; upgrade pywebpass. "
+                "Refusing to treat an unfiltered search as a host match."
+            )
+        return payload['data']
 
     def secret_uuid(self, uuid: Union[str, UUID]) -> dict:
         """Fetch one secret by UUID (``GET /secret/<uuid>``)."""

@@ -36,4 +36,5 @@ nav:
   - REST API:
       - Overview: api/index.md
       - Reference: api/reference.md
+  - Chromium extension: browser-extension.md
   - Examples: examples/index.md
