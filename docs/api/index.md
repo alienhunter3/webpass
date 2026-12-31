@@ -28,6 +28,7 @@ Query flags used by several list endpoints:
 
 - `fetch_all=true` — return full entry details (including password) instead of a short summary
 - `POST /api/secret/search` with JSON `{"search": "<term>", "fetch_all": false}` — filter by title, username, notes, or attachment name. The term is not a query parameter.
+- The same POST may include `"host": "<hostname or URL>"` (or `"url"`). Only entries whose stored URL matches that site are returned. Matching ignores scheme, port, and path; a URL field with no scheme still matches; `accounts.example.com` matches `example.com`. Without `fetch_all`, host-search summaries are `uuid`, `title`, `username`, and `url`. The response includes `"host_match": true` so a client can detect an older server that ignored `host`. An invalid host returns `400`.
 - `GET /api/secret?search=<term>` — deprecated. Same filter, and the term is in the URL. The response carries a `Warning` header.
 
 See the [endpoint reference](reference.md) for per-route documentation generated from the source.

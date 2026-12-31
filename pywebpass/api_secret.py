@@ -14,6 +14,7 @@ from uuid import UUID
 from werkzeug.exceptions import BadRequest
 from .keepass import find_group, save_database
 from .request_guard import install_secret_guards
+from .urlmatch import entry_matches_host, normalize_host
 from io import BytesIO
 
 api_secret = Blueprint('api_secret', __name__)
@@ -43,11 +44,14 @@ def _as_bool(value):
     return str(value).strip().lower() in ('y', 'yes', 'true', '1')
 
 
-def _matching_secrets(entries, term):
-    if not term:
-        return list(entries)
+def _matching_secrets(entries, term, host=None):
     found = []
     for secret in entries:
+        if host and not entry_matches_host(secret.url, host):
+            continue
+        if not term:
+            found.append(secret)
+            continue
         if type(secret.title) is str and term in secret.title.lower():
             found.append(secret)
             continue
@@ -64,9 +68,12 @@ def _matching_secrets(entries, term):
     return found
 
 
-def _secret_summary(secret, fetch_all):
+def _secret_summary(secret, fetch_all, include_url=False):
     if not fetch_all:
-        return {'uuid': secret.uuid, 'title': secret.title, 'username': secret.username}
+        summary = {'uuid': secret.uuid, 'title': secret.title, 'username': secret.username}
+        if include_url:
+            summary['url'] = secret.url
+        return summary
     attachments = [{'id': a.id, 'file_name': a.filename} for a in secret.attachments]
     data = {
         'name': secret.title,
@@ -86,10 +93,36 @@ def _secret_summary(secret, fetch_all):
     return data
 
 
-def _secret_list_response(entries, term, fetch_all, deprecated_get=False):
-    matched = _matching_secrets(entries, term)
-    payload = [_secret_summary(secret, fetch_all) for secret in matched]
-    response = make_response({'msg': 'ok', 'data': payload}, 200)
+def _host_filter_from_body(body):
+    """Return ``(host, error_response)``. ``host`` is ``None`` when unused."""
+    raw = None
+    if 'host' in body and body.get('host') not in (None, ''):
+        raw = body.get('host')
+    elif 'url' in body and body.get('url') not in (None, ''):
+        raw = body.get('url')
+    if raw is None:
+        return None, None
+    if not isinstance(raw, str):
+        raw = str(raw)
+    host = normalize_host(raw)
+    if not host:
+        return None, make_response({'msg': 'invalid host'}, 400)
+    return host, None
+
+
+def _secret_list_response(entries, term, fetch_all, deprecated_get=False, host=None):
+    matched = _matching_secrets(entries, term, host=host)
+    payload = [
+        _secret_summary(secret, fetch_all, include_url=bool(host) and not fetch_all)
+        for secret in matched
+    ]
+    body = {'msg': 'ok', 'data': payload}
+    if host:
+        # Clients use this to tell a host-aware server from an older one that
+        # ignored the field and returned every summary.
+        body['host'] = host
+        body['host_match'] = True
+    response = make_response(body, 200)
     if deprecated_get:
         # The term itself is not logged. The URL still contains it for callers
         # that have not moved to POST.
@@ -133,20 +166,36 @@ def search_secrets():
 
     Request body (``application/json``):
         search: Case-insensitive substring matched against title, username,
-            notes, and attachment file names. Empty returns every entry.
+            notes, and attachment file names. Empty returns every entry,
+            unless ``host`` is set.
+        host: Optional hostname or URL. When set, only entries whose stored
+            URL matches that site are returned. Matching ignores scheme,
+            port, and path, accepts URL fields with no scheme, and treats
+            ``accounts.example.com`` and ``example.com`` as the same site.
+            ``url`` is accepted as an alias for ``host``. The value stays
+            in the JSON body so it is not written to the URL or the proxy
+            access log.
         fetch_all: If truthy, include password, notes, url, and attachments.
 
     Response:
         ``200`` with ``{"msg": "ok", "data": [...]}``. Without ``fetch_all``,
-        each item is ``uuid``, ``title``, ``username``.
+        each item is ``uuid``, ``title``, ``username``. A host search also
+        returns ``host`` (the normalized hostname), ``host_match: true``,
+        and each summary includes ``url``. ``400`` if ``host`` is present
+        but is not a hostname or URL.
     """
     if request.get_json(silent=True) is None and not request.is_json:
         return make_response({'msg': 'currently only "application/json" supported'}, 400)
     body = request.get_json(silent=True)
     if type(body) is not dict:
         return make_response({'msg': 'invalid JSON structure'}, 400)
+    host, error = _host_filter_from_body(body)
+    if error is not None:
+        return error
     term = str(body.get('search') or '').strip().lower()
-    return _secret_list_response(g.db.entries, term, _as_bool(body.get('fetch_all')))
+    return _secret_list_response(
+        g.db.entries, term, _as_bool(body.get('fetch_all')), host=host
+    )
 
 
 @api_secret.route(api_prefix, methods=['POST'])

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>webpass</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <h1>webpass</h1>
+    <button type="button" id="lock" hidden>Lock</button>
+  </header>
+
+  <p id="status" class="status" hidden></p>
+
+  <section id="setup" hidden>
+    <p>Set the webpass server URL and grant access to that origin.</p>
+    <button type="button" id="open-options">Open options</button>
+  </section>
+
+  <section id="unlock" hidden>
+    <form id="unlock-form">
+      <label for="master">Master password</label>
+      <input id="master" type="password" autocomplete="off" spellcheck="false">
+      <button type="submit">Unlock</button>
+    </form>
+  </section>
+
+  <section id="matches" hidden>
+    <p id="site" class="site"></p>
+    <p id="http-warning" class="warn" hidden>
+      This page is HTTP. Filling would put the password on an unencrypted page.
+    </p>
+    <label id="http-confirm-wrap" class="confirm" hidden>
+      <input type="checkbox" id="http-confirm">
+      Fill this HTTP page anyway
+    </label>
+    <ul id="list"></ul>
+    <p id="empty" hidden>No entries match this site.</p>
+  </section>
+
+  <script src="api.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
